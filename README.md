@@ -29,4 +29,4 @@ Real daily mandi prices from Chennai-region markets and six big Indian markets, 
 4. Run: python src/bot.py
 
 ## Author
-S B Janani, B.Tech CSE
+S B Janani, Team Tetris, B.Tech CSE
