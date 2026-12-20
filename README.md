@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/fa390810-077a-45a7-b3bd-8f5291bc8283
+
 # Mandi Price Bot
 
 A Telegram bot that helps street food vendors decide what to buy each morning, using real daily mandi (crop market) prices from 2023 to 2026.
