@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandi Bot</title>
+<style>
+  :root { --bg:#f6f3e8; --ink:#1d2b1f; --leaf:#2f6b3a; --chili:#c8372d; --sun:#e8b923; --card:#fffdf5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16201a; --ink:#f1efe2; --leaf:#7fcf8c; --chili:#ff7a6e; --sun:#f0c94a; --card:#1f2c24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Noto Sans","Noto Sans Tamil","Noto Sans Devanagari",system-ui,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:1.6rem; margin:0 0 16px; }
+  .langs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .langs button { font-size:1.2rem; padding:12px 18px; border:2px solid var(--leaf); border-radius:12px; background:transparent; color:var(--ink); cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--leaf); color:var(--bg); }
+  select { width:100%; font-size:1.1rem; padding:12px; border-radius:12px; border:2px solid var(--leaf); background:var(--card); color:var(--ink); margin-bottom:8px; }
+  .hint { margin:0 0 18px; font-size:1.1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .veg { background:var(--card); border:2px solid var(--leaf); border-radius:16px; padding:18px 8px; font-size:1.2rem; cursor:pointer; color:var(--ink); }
+  .veg span { display:block; font-size:3rem; }
+  .veg:focus-visible, .langs button:focus-visible, select:focus-visible, #replay:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+  #result { margin-top:24px; background:var(--card); border-left:8px solid var(--leaf); border-radius:12px; padding:16px; display:none; }
+  #result.up { border-color:var(--chili); } #result.down { border-color:var(--leaf); }
+  #big { font-size:3rem; font-weight:700; margin:0; }
+  #msg { white-space:pre-line; font-size:1.2rem; margin:8px 0 12px; }
+  #replay { font-size:1.2rem; padding:12px 18px; border-radius:12px; border:none; background:var(--sun); color:#1d2b1f; cursor:pointer; }
+  #err { color:var(--chili); margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥬 Mandi Bot</h1>
+  <div class="langs" id="langs"></div>
+  <select id="area" aria-label="Market"></select>
+  <p class="hint" id="welcome"></p>
+  <div class="grid" id="items"></div>
+  <section id="result" aria-live="polite">
+    <p id="big"></p>
+    <p id="msg"></p>
+    <button id="replay">🔊</button>
+  </section>
+  <p id="err"></p>
+</main>
+
+<script>
+let lang = localStorage.getItem("lang") || "en";
+let lastText = "";
+const audio = new Audio();
+const $ = id => document.getElementById(id);
+
+async function load() {
+  const cfg = await (await fetch(`/api/config?lang=${lang}`)).json();
+
+  $("langs").innerHTML = "";
+  for (const [code, name] of Object.entries(cfg.languages)) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.setAttribute("aria-pressed", code === lang);
+    b.onclick = () => { lang = code; localStorage.setItem("lang", code); load(); };
+    $("langs").appendChild(b);
+  }
+
+  const prev = $("area").value;
+  $("area").innerHTML = cfg.areas.map(a => `<option>${a}</option>`).join("");
+  if (prev) $("area").value = prev;
+  $("area").setAttribute("aria-label", cfg.strings.pick_area);
+
+  $("welcome").textContent = cfg.strings.welcome;
+  $("items").innerHTML = "";
+  for (const it of cfg.items) {
+    const b = document.createElement("button");
+    b.className = "veg";
+    b.innerHTML = `<span>${it.emoji}</span>${it.name}`;
+    b.onclick = () => showPrice(it.key);
+    $("items").appendChild(b);
+  }
+  $("result").style.display = "none";
+}
+
+async function showPrice(item) {
+  $("err").textContent = "";
+  const q = new URLSearchParams({ item, area: $("area").value, lang });
+  const r = await (await fetch(`/api/price?${q}`)).json();
+  lastText = r.speak;
+  $("result").style.display = "block";
+  $("result").className = r.change > 10 ? "up" : r.change < -10 ? "down" : "";
+  $("big").textContent = r.price != null
+    ? `₹${r.price} ${r.change > 0 ? "↑" : r.change < 0 ? "↓" : ""}` : "–";
+  $("msg").textContent = r.text;
+  speak(r.speak);
+}
+
+function speak(text) {
+  audio.src = `/api/speak?text=${encodeURIComponent(text)}`;
+  audio.play().catch(() => { $("err").textContent = "Could not play audio. Tap 🔊 to try again."; });
+}
+
+$("replay").onclick = () => lastText && speak(lastText);
+load();
+</script>
+</body>
+</html>
