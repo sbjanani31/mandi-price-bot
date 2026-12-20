@@ -14,6 +14,10 @@ Street food vendors buy vegetables every morning, but prices change daily. They 
 ## Data
 Real daily mandi prices from Chennai-region markets and six big Indian markets, 2023 to 2026.
 
+##Demo
+![Demo 1](demo1.jpeg)
+![Demo 2](demo2.jpeg)
+
 ## How to run
 1. Install Python
 2. Run: pip install -r requirements.txt
